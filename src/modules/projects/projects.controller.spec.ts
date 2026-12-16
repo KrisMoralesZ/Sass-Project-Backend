@@ -38,10 +38,10 @@ describe('ProjectsController', () => {
     const controller = moduleRef.get(ProjectsController);
     const dto: CreateProjectDto = { name: 'Website redesign' };
 
-    await expect(
-      controller.create(dto, 'org-1', { id: 'user-1' }),
-    ).resolves.toEqual(response);
-    expect(projectsService.create).toHaveBeenCalledWith(dto, 'org-1', 'user-1');
+    await expect(controller.create(dto, { id: 'user-1' })).resolves.toEqual(
+      response,
+    );
+    expect(projectsService.create).toHaveBeenCalledWith(dto, 'user-1');
   });
 
   it('requires project:create permission', () => {
@@ -81,13 +81,11 @@ describe('ProjectsController', () => {
     await controller.update(
       'project-1',
       { name: 'Updated' },
-      'org-1',
       { id: 'user-1' },
       OrganizationRole.ADMIN,
     );
     await controller.remove(
       'project-1',
-      'org-1',
       { id: 'user-1' },
       OrganizationRole.ADMIN,
     );
@@ -95,10 +93,9 @@ describe('ProjectsController', () => {
     expect(projectsService.update).toHaveBeenCalledWith(
       'project-1',
       { name: 'Updated' },
-      'org-1',
       { userId: 'user-1', role: OrganizationRole.ADMIN },
     );
-    expect(projectsService.remove).toHaveBeenCalledWith('project-1', 'org-1', {
+    expect(projectsService.remove).toHaveBeenCalledWith('project-1', {
       userId: 'user-1',
       role: OrganizationRole.ADMIN,
     });

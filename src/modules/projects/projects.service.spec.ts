@@ -1,4 +1,4 @@
-import { ILike, Repository } from 'typeorm';
+import { ILike } from 'typeorm';
 import { SortOrder } from '@common/enums/sort-order.enum';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
@@ -6,13 +6,14 @@ import { Project } from './entities/project.entity';
 import { ProjectStatus } from './enums/project-status.enum';
 import { OrganizationRole } from '../organizations/enums/organization-role.enum';
 import { ProjectsService } from './projects.service';
+import { ProjectRepository } from './projects.repository';
 
 describe('ProjectsService', () => {
   let service: ProjectsService;
   let projectsRepository: jest.Mocked<
     Pick<
-      Repository<Project>,
-      'create' | 'save' | 'findAndCount' | 'findOne' | 'softRemove'
+      ProjectRepository,
+      'create' | 'save' | 'findAndCount' | 'findOneById' | 'softRemove'
     >
   >;
 
@@ -21,12 +22,10 @@ describe('ProjectsService', () => {
       create: jest.fn(),
       save: jest.fn(),
       findAndCount: jest.fn(),
-      findOne: jest.fn(),
+      findOneById: jest.fn(),
       softRemove: jest.fn(),
     };
-    service = new ProjectsService(
-      projectsRepository as unknown as Repository<Project>,
-    );
+    service = new ProjectsService(projectsRepository as ProjectRepository);
   });
 
   it('creates a project with tenant and owner IDs from trusted context', async () => {
@@ -46,7 +45,7 @@ describe('ProjectsService', () => {
     projectsRepository.create.mockReturnValue(entity);
     projectsRepository.save.mockResolvedValue(entity);
 
-    await expect(service.create(dto, 'org-1', 'user-1')).resolves.toEqual({
+    await expect(service.create(dto, 'user-1')).resolves.toEqual({
       id: entity.id,
       organizationId: entity.organizationId,
       ownerId: entity.ownerId,
@@ -58,7 +57,6 @@ describe('ProjectsService', () => {
       updatedAt: entity.updatedAt,
     });
     expect(projectsRepository.create).toHaveBeenCalledWith({
-      organizationId: 'org-1',
       ownerId: 'user-1',
       name: 'Website redesign',
       description: null,
@@ -83,10 +81,9 @@ describe('ProjectsService', () => {
     projectsRepository.create.mockReturnValue(entity);
     projectsRepository.save.mockResolvedValue(entity);
 
-    await service.create(dto, 'org-1', 'user-1');
+    await service.create(dto, 'user-1');
 
     expect(projectsRepository.create).toHaveBeenCalledWith({
-      organizationId: 'org-1',
       ownerId: 'user-1',
       name: dto.name,
       description: dto.description,
@@ -114,7 +111,7 @@ describe('ProjectsService', () => {
     };
     projectsRepository.findAndCount.mockResolvedValue([[project], 1]);
 
-    await expect(service.findAll(query, 'org-1')).resolves.toMatchObject({
+    await expect(service.findAll(query)).resolves.toMatchObject({
       items: [{ id: 'project-1', organizationId: 'org-1' }],
       pagination: { page: 2, limit: 10, total: 1, totalPages: 1 },
     });
@@ -122,10 +119,7 @@ describe('ProjectsService', () => {
       skip: 10,
       take: 10,
       order: { createdAt: SortOrder.DESC },
-      where: [
-        { name: ILike('%site%'), organizationId: 'org-1' },
-        { description: ILike('%site%'), organizationId: 'org-1' },
-      ],
+      where: [{ name: ILike('%site%') }, { description: ILike('%site%') }],
     });
   });
 
@@ -141,26 +135,21 @@ describe('ProjectsService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     } as Project;
-    projectsRepository.findOne.mockResolvedValue(project);
+    projectsRepository.findOneById.mockResolvedValue(project);
 
-    await expect(service.findOne('project-1', 'org-1')).resolves.toMatchObject({
+    await expect(service.findOne('project-1')).resolves.toMatchObject({
       id: 'project-1',
-      organizationId: 'org-1',
     });
-    expect(projectsRepository.findOne).toHaveBeenCalledWith({
-      where: { id: 'project-1', organizationId: 'org-1' },
-    });
+    expect(projectsRepository.findOneById).toHaveBeenCalledWith('project-1');
   });
 
   it('returns not found when a project is outside the active organization', async () => {
-    projectsRepository.findOne.mockResolvedValue(null);
+    projectsRepository.findOneById.mockResolvedValue(null);
 
-    await expect(service.findOne('project-1', 'org-2')).rejects.toThrow(
+    await expect(service.findOne('project-1')).rejects.toThrow(
       'Project not found',
     );
-    expect(projectsRepository.findOne).toHaveBeenCalledWith({
-      where: { id: 'project-1', organizationId: 'org-2' },
-    });
+    expect(projectsRepository.findOneById).toHaveBeenCalledWith('project-1');
   });
 
   it('allows a member to update a project they own', async () => {
@@ -175,16 +164,15 @@ describe('ProjectsService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     } as Project;
-    projectsRepository.findOne.mockResolvedValue(project);
-    projectsRepository.save.mockImplementation(
-      async (value) => value as Project,
+    projectsRepository.findOneById.mockResolvedValue(project);
+    projectsRepository.save.mockImplementation((value) =>
+      Promise.resolve(value),
     );
 
     await expect(
       service.update(
         'project-1',
         { name: ' New name ', status: ProjectStatus.ARCHIVED },
-        'org-1',
         { userId: 'user-1', role: OrganizationRole.MEMBER },
       ),
     ).resolves.toMatchObject({
@@ -194,17 +182,21 @@ describe('ProjectsService', () => {
   });
 
   it('forbids a member from updating another member project', async () => {
-    projectsRepository.findOne.mockResolvedValue({
+    projectsRepository.findOneById.mockResolvedValue({
       id: 'project-1',
       organizationId: 'org-1',
       ownerId: 'user-2',
     } as Project);
 
     await expect(
-      service.update('project-1', { name: 'Changed' }, 'org-1', {
-        userId: 'user-1',
-        role: OrganizationRole.MEMBER,
-      }),
+      service.update(
+        'project-1',
+        { name: 'Changed' },
+        {
+          userId: 'user-1',
+          role: OrganizationRole.MEMBER,
+        },
+      ),
     ).rejects.toThrow('Only the project owner or an organization admin');
   });
 
@@ -220,17 +212,21 @@ describe('ProjectsService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     } as Project;
-    projectsRepository.findOne.mockResolvedValue(project);
-    projectsRepository.save.mockImplementation(
-      async (value) => value as Project,
+    projectsRepository.findOneById.mockResolvedValue(project);
+    projectsRepository.save.mockImplementation((value) =>
+      Promise.resolve(value),
     );
     projectsRepository.softRemove.mockResolvedValue(project);
 
-    await service.update('project-1', { name: 'Updated' }, 'org-1', {
-      userId: 'user-1',
-      role: OrganizationRole.ADMIN,
-    });
-    await service.remove('project-1', 'org-1', {
+    await service.update(
+      'project-1',
+      { name: 'Updated' },
+      {
+        userId: 'user-1',
+        role: OrganizationRole.ADMIN,
+      },
+    );
+    await service.remove('project-1', {
       userId: 'user-1',
       role: OrganizationRole.ADMIN,
     });
