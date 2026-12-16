@@ -3,12 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrganizationsModule } from '@organizations/organizations.module';
 import { Project } from './entities/project.entity';
 import { ProjectsController } from './projects.controller';
+import { ProjectRepository } from './projects.repository';
 import { ProjectsService } from './projects.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Project]), OrganizationsModule],
   controllers: [ProjectsController],
-  providers: [ProjectsService],
+  providers: [ProjectRepository, ProjectsService],
   exports: [ProjectsService],
 })
 export class ProjectsModule {}

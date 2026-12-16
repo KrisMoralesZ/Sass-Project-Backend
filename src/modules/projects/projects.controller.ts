@@ -19,7 +19,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '@authentication/decorators/current-user.decorator';
-import { CurrentOrganization, ORGANIZATION_ID_HEADER } from '@common/tenant';
+import { ORGANIZATION_ID_HEADER } from '@common/tenant';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -56,23 +56,16 @@ export class ProjectsController {
     status: 403,
     description: 'Missing project:create permission',
   })
-  create(
-    @Body() dto: CreateProjectDto,
-    @CurrentOrganization({ required: true }) organizationId: string,
-    @CurrentUser() user: { id: string },
-  ) {
-    return this.projectsService.create(dto, organizationId, user.id);
+  create(@Body() dto: CreateProjectDto, @CurrentUser() user: { id: string }) {
+    return this.projectsService.create(dto, user.id);
   }
 
   @Get()
   @RequirePermissions(OrganizationPermission.PROJECT_READ)
   @ApiOperation({ summary: 'List projects in the active organization' })
   @ApiResponse({ status: 200, description: 'Paginated project list' })
-  findAll(
-    @Query() query: ListProjectsQueryDto,
-    @CurrentOrganization({ required: true }) organizationId: string,
-  ) {
-    return this.projectsService.findAll(query, organizationId);
+  findAll(@Query() query: ListProjectsQueryDto) {
+    return this.projectsService.findAll(query);
   }
 
   @Get(':id')
@@ -80,11 +73,8 @@ export class ProjectsController {
   @ApiOperation({ summary: 'Get project by id' })
   @ApiResponse({ status: 200, description: 'Project details' })
   @ApiResponse({ status: 404, description: 'Project not found' })
-  findOne(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentOrganization({ required: true }) organizationId: string,
-  ) {
-    return this.projectsService.findOne(id, organizationId);
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.projectsService.findOne(id);
   }
 
   @Patch(':id')
@@ -96,11 +86,10 @@ export class ProjectsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateProjectDto,
-    @CurrentOrganization({ required: true }) organizationId: string,
     @CurrentUser() user: { id: string },
     @CurrentOrganizationRole() role: OrganizationRole,
   ) {
-    return this.projectsService.update(id, dto, organizationId, {
+    return this.projectsService.update(id, dto, {
       userId: user.id,
       role,
     });
@@ -115,11 +104,10 @@ export class ProjectsController {
   @ApiResponse({ status: 404, description: 'Project not found' })
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @CurrentOrganization({ required: true }) organizationId: string,
     @CurrentUser() user: { id: string },
     @CurrentOrganizationRole() role: OrganizationRole,
   ): Promise<void> {
-    await this.projectsService.remove(id, organizationId, {
+    await this.projectsService.remove(id, {
       userId: user.id,
       role,
     });

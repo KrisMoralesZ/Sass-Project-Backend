@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { ILike } from 'typeorm';
 import { SortOrder } from '@common/enums/sort-order.enum';
 import { AppException } from '@common/errors';
 import {
@@ -18,21 +17,17 @@ import { ErrorCode } from '@common/errors/error-code.enum';
 import { Project } from './entities/project.entity';
 import { ProjectStatus } from './enums/project-status.enum';
 import { ProjectResponse } from './interfaces/project-response.interface';
+import { ProjectRepository } from './projects.repository';
 
 @Injectable()
 export class ProjectsService {
-  constructor(
-    @InjectRepository(Project)
-    private readonly projectsRepository: Repository<Project>,
-  ) {}
+  constructor(private readonly projectsRepository: ProjectRepository) {}
 
   async create(
     dto: CreateProjectDto,
-    organizationId: string,
     ownerId: string,
   ): Promise<ProjectResponse> {
     const project = this.projectsRepository.create({
-      organizationId,
       ownerId,
       name: dto.name.trim(),
       description: dto.description ?? null,
@@ -43,7 +38,7 @@ export class ProjectsService {
     return this.toResponse(await this.projectsRepository.save(project));
   }
 
-  async findAll(query: ListProjectsQueryDto, organizationId: string) {
+  async findAll(query: ListProjectsQueryDto) {
     const findOptions = buildFindManyOptions(query, PROJECT_SORT_FIELDS, {
       sortBy: 'createdAt',
       sortOrder: SortOrder.DESC,
@@ -56,9 +51,7 @@ export class ProjectsService {
       : undefined;
     const [projects, total] = await this.projectsRepository.findAndCount({
       ...findOptions,
-      where: searchFilter
-        ? searchFilter.map((filter) => ({ ...filter, organizationId }))
-        : { organizationId },
+      where: searchFilter,
     });
 
     return createPaginatedResult(
@@ -68,18 +61,17 @@ export class ProjectsService {
     );
   }
 
-  async findOne(id: string, organizationId: string): Promise<ProjectResponse> {
-    const project = await this.findOneByTenant(id, organizationId);
+  async findOne(id: string): Promise<ProjectResponse> {
+    const project = await this.findOneByTenant(id);
     return this.toResponse(project);
   }
 
   async update(
     id: string,
     dto: UpdateProjectDto,
-    organizationId: string,
     actor: { userId: string; role: OrganizationRole },
   ): Promise<ProjectResponse> {
-    const project = await this.findOneByTenant(id, organizationId);
+    const project = await this.findOneByTenant(id);
 
     if (
       actor.role !== OrganizationRole.OWNER &&
@@ -102,10 +94,9 @@ export class ProjectsService {
 
   async remove(
     id: string,
-    organizationId: string,
     actor: { userId: string; role: OrganizationRole },
   ): Promise<void> {
-    const project = await this.findOneByTenant(id, organizationId);
+    const project = await this.findOneByTenant(id);
 
     if (
       actor.role !== OrganizationRole.OWNER &&
@@ -120,13 +111,8 @@ export class ProjectsService {
     await this.projectsRepository.softRemove(project);
   }
 
-  private async findOneByTenant(
-    id: string,
-    organizationId: string,
-  ): Promise<Project> {
-    const project = await this.projectsRepository.findOne({
-      where: { id, organizationId },
-    });
+  private async findOneByTenant(id: string): Promise<Project> {
+    const project = await this.projectsRepository.findOneById(id);
 
     if (!project) {
       throw AppException.notFound('Project not found');
