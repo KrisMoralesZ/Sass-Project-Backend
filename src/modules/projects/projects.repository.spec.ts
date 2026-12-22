@@ -4,6 +4,7 @@ import { TenantContextService } from '@common/tenant/tenant-context.service';
 import { RequestWithTenantContext } from '@common/tenant/types/request-with-tenant-context.type';
 import { Project } from './entities/project.entity';
 import { ProjectRepository } from './projects.repository';
+import { ProjectStatus } from './enums/project-status.enum';
 
 describe('ProjectRepository', () => {
   let repository: jest.Mocked<
@@ -13,7 +14,9 @@ describe('ProjectRepository', () => {
 
   beforeEach(() => {
     repository = {
-      create: jest.fn((value) => value as Project),
+      create: jest.fn((value) => value as Project) as unknown as jest.Mocked<
+        Repository<Project>
+      >['create'],
       findAndCount: jest.fn(),
       findOneBy: jest.fn(),
     };
@@ -48,6 +51,21 @@ describe('ProjectRepository', () => {
         { name: ILike('%site%'), organizationId: 'org-1' },
         { description: ILike('%site%'), organizationId: 'org-1' },
       ],
+    });
+  });
+
+  it('keeps status filters tenant-scoped', async () => {
+    repository.findAndCount.mockResolvedValue([[], 0]);
+
+    await projectRepository.findAndCount({
+      where: { status: ProjectStatus.ARCHIVED },
+    });
+
+    expect(repository.findAndCount).toHaveBeenCalledWith({
+      where: {
+        status: ProjectStatus.ARCHIVED,
+        organizationId: 'org-1',
+      },
     });
   });
 

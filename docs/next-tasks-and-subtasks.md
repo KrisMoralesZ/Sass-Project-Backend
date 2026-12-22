@@ -313,9 +313,9 @@ Subtasks:
 - [x] **4.2.2** Define project visibility states and API behavior (for example, `PUBLIC` / `PRIVATE` within the organization), including how archived projects are represented and which roles can change visibility (see `docs/project-visibility-v1.md`)
 - [x] **4.2.3** If project-scoped access is selected, add the project-membership entity, migration, repository helpers, and member-management rules; otherwise document that organization membership is the sole access gate for v1 (see `docs/project-access-v1.md`)
 - [x] **4.2.4** Extend project entities, DTOs, response interfaces, and Swagger contracts for the selected visibility/access model (status filtering is documented in `docs/project-visibility-v1.md`; no new visibility column is required)
-- [ ] **4.2.5** Enforce visibility and project-membership checks on list, detail, update, delete, and future project-association lookups while preserving tenant isolation
-- [ ] **4.2.6** Return distinct not-found and forbidden behavior where appropriate without leaking projects from another organization
-- [ ] **4.2.7** Add unit, controller, repository, and tenant-isolation tests for authorized access, denied access, visibility changes, archived projects, and cross-organization lookups
+- [x] **4.2.5** Enforce visibility and project-membership checks on list, detail, update, delete, and future project-association lookups while preserving tenant isolation (enforced by project RBAC and `ProjectRepository` tenant scoping; see `docs/project-access-v1.md`)
+- [x] **4.2.6** Return distinct not-found and forbidden behavior where appropriate without leaking projects from another organization (documented in `docs/project-access-v1.md` and reflected in project Swagger responses)
+- [x] **4.2.7** Add unit, controller, repository, and tenant-isolation tests for authorized access, denied access, visibility changes, archived projects, and cross-organization lookups
 - [ ] **4.2.8** Update project and tenant-isolation documentation, seed data, and frontend API contract references
 
 Acceptance criteria:

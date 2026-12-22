@@ -24,6 +24,41 @@ organization context and the caller's organization-level project permission
 are sufficient; there is no project-member lifecycle, project-member
 repository, or project-member endpoint to maintain.
 
+## Enforcement
+
+The current project API enforces the decision at each access path:
+
+| Access path | Organization / visibility enforcement |
+|---|---|
+| `GET /projects` | `project:read`, active-organization tenant scope, and `ACTIVE` status by default |
+| `GET /projects/:id` | `project:read` and active-organization tenant scope; archived projects may be fetched by id |
+| `PATCH /projects/:id` | `project:update`, active-organization tenant scope, and project-owner/admin safeguard |
+| `DELETE /projects/:id` | `project:delete`, active-organization tenant scope, and organization-owner/admin safeguard |
+
+`ProjectRepository` must be used for project reads and writes. Its tenant
+scoping prevents cross-organization lookups, while `save` and `softRemove`
+also verify entity ownership before persistence. Future board, issue, or
+other project-association lookups must use the same repository-level scope and
+must not query the base TypeORM repository directly.
+
+## Not-found and forbidden behavior
+
+The API deliberately separates authorization failures from scoped resource
+misses:
+
+- Missing organization-level permission returns `403 Forbidden`.
+- A caller with the required permission receives the generic `404 Project not
+  found` response when the project does not exist, is soft-deleted, or belongs
+  to another organization.
+- A caller with `project:update` who is neither the project owner nor an
+  organization admin receives `403 Forbidden`.
+- A caller with `project:delete` who is not an organization owner or admin
+  receives `403 Forbidden`.
+
+The not-found response does not reveal whether a project ID exists in another
+organization. Controllers and services must not return raw repository errors
+or organization identifiers for inaccessible projects.
+
 ## Tenant and future-module rules
 
 Every project request must resolve the active organization and remain restricted

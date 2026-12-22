@@ -73,6 +73,10 @@ export class ProjectsController {
       'Filter by lifecycle status. Defaults to ACTIVE; use ARCHIVED to include archived projects.',
   })
   @ApiResponse({ status: 200, description: 'Paginated project list' })
+  @ApiResponse({
+    status: 403,
+    description: 'Missing project:read permission',
+  })
   findAll(@Query() query: ListProjectsQueryDto) {
     return this.projectsService.findAll(query);
   }
@@ -81,6 +85,10 @@ export class ProjectsController {
   @RequirePermissions(OrganizationPermission.PROJECT_READ)
   @ApiOperation({ summary: 'Get project by id' })
   @ApiResponse({ status: 200, description: 'Project details' })
+  @ApiResponse({
+    status: 403,
+    description: 'Missing project:read permission',
+  })
   @ApiResponse({ status: 404, description: 'Project not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.projectsService.findOne(id);
