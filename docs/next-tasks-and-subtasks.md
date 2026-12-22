@@ -309,13 +309,21 @@ Acceptance criteria:
 
 Subtasks:
 
-- Decide whether project access is org-wide or project-scoped for v1
-- Add project visibility support
-- Add project member management if needed
+- [x] **4.2.1** Decide and document the v1 project access model: organization-wide access or project-scoped membership; align the decision with the existing organization permission matrix and future board/issue access (see `docs/project-access-v1.md`)
+- [x] **4.2.2** Define project visibility states and API behavior (for example, `PUBLIC` / `PRIVATE` within the organization), including how archived projects are represented and which roles can change visibility (see `docs/project-visibility-v1.md`)
+- [x] **4.2.3** If project-scoped access is selected, add the project-membership entity, migration, repository helpers, and member-management rules; otherwise document that organization membership is the sole access gate for v1 (see `docs/project-access-v1.md`)
+- [x] **4.2.4** Extend project entities, DTOs, response interfaces, and Swagger contracts for the selected visibility/access model (status filtering is documented in `docs/project-visibility-v1.md`; no new visibility column is required)
+- [x] **4.2.5** Enforce visibility and project-membership checks on list, detail, update, delete, and future project-association lookups while preserving tenant isolation (enforced by project RBAC and `ProjectRepository` tenant scoping; see `docs/project-access-v1.md`)
+- [x] **4.2.6** Return distinct not-found and forbidden behavior where appropriate without leaking projects from another organization (documented in `docs/project-access-v1.md` and reflected in project Swagger responses)
+- [x] **4.2.7** Add unit, controller, repository, and tenant-isolation tests for authorized access, denied access, visibility changes, archived projects, and cross-organization lookups
+- [x] **4.2.8** Update project and tenant-isolation documentation, seed data, and frontend API contract references
 
 Acceptance criteria:
 
-- Project access rules are clear and enforced
+- Project access rules are documented and enforced consistently
+- Project visibility and membership behavior are represented in the API contract
+- Unauthorized users cannot discover or mutate inaccessible projects
+- Project access remains isolated by organization and is covered by automated tests
 
 ---
 

@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -25,6 +26,7 @@ import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { OrganizationPermission } from '../organizations/permissions/organization-permission.enum';
 import { OrganizationRole } from '../organizations/enums/organization-role.enum';
+import { ProjectStatus } from './enums/project-status.enum';
 import {
   CurrentOrganizationRole,
   RequirePermissions,
@@ -63,7 +65,18 @@ export class ProjectsController {
   @Get()
   @RequirePermissions(OrganizationPermission.PROJECT_READ)
   @ApiOperation({ summary: 'List projects in the active organization' })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ProjectStatus,
+    description:
+      'Filter by lifecycle status. Defaults to ACTIVE; use ARCHIVED to include archived projects.',
+  })
   @ApiResponse({ status: 200, description: 'Paginated project list' })
+  @ApiResponse({
+    status: 403,
+    description: 'Missing project:read permission',
+  })
   findAll(@Query() query: ListProjectsQueryDto) {
     return this.projectsService.findAll(query);
   }
@@ -72,6 +85,10 @@ export class ProjectsController {
   @RequirePermissions(OrganizationPermission.PROJECT_READ)
   @ApiOperation({ summary: 'Get project by id' })
   @ApiResponse({ status: 200, description: 'Project details' })
+  @ApiResponse({
+    status: 403,
+    description: 'Missing project:read permission',
+  })
   @ApiResponse({ status: 404, description: 'Project not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.projectsService.findOne(id);

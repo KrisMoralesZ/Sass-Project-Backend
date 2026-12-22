@@ -18,9 +18,11 @@ import {
 import { hashInvitationToken } from '../../modules/organizations/utils/invitation-token.util';
 import { UserProfile } from '../../modules/users/entities/user-profile.entity';
 import { createDefaultUserProfilePreferences } from '../../modules/users/utils/user-profile-preferences.util';
+import { Project } from '../../modules/projects/entities/project.entity';
 import {
   SEED_INVITATION,
   SEED_ORGANIZATION,
+  SEED_PROJECTS,
   SEED_USER_PASSWORD,
   SEED_USERS,
 } from './seed-data';
@@ -81,6 +83,45 @@ async function seedPendingInvitation(
   return existing.status;
 }
 
+async function seedProjects(
+  projectsRepository: Repository<Project>,
+  organizationId: string,
+  ownerId: string,
+): Promise<void> {
+  for (const seedProject of SEED_PROJECTS) {
+    const existing = await projectsRepository.findOne({
+      where: {
+        organizationId,
+        name: seedProject.name,
+      },
+    });
+
+    if (!existing) {
+      await projectsRepository.save(
+        projectsRepository.create({
+          organizationId,
+          ownerId,
+          name: seedProject.name,
+          description: seedProject.description,
+          status: seedProject.status,
+          metadata: { ...seedProject.metadata },
+        }),
+      );
+      console.log(
+        `Created project ${seedProject.name} (${seedProject.status})`,
+      );
+      continue;
+    }
+
+    existing.ownerId = ownerId;
+    existing.description = seedProject.description;
+    existing.status = seedProject.status;
+    existing.metadata = { ...seedProject.metadata };
+    await projectsRepository.save(existing);
+    console.log(`Updated project ${seedProject.name} (${seedProject.status})`);
+  }
+}
+
 async function seed(): Promise<void> {
   await AppDataSource.initialize();
 
@@ -89,6 +130,7 @@ async function seed(): Promise<void> {
   const organizationsRepository = AppDataSource.getRepository(Organization);
   const membersRepository = AppDataSource.getRepository(OrganizationMember);
   const invitationsRepository = AppDataSource.getRepository(Invitation);
+  const projectsRepository = AppDataSource.getRepository(Project);
 
   const bcryptRounds = parseInt(process.env.BCRYPT_ROUNDS ?? '12', 10);
   const passwordHash = await bcrypt.hash(SEED_USER_PASSWORD, bcryptRounds);
@@ -198,6 +240,7 @@ async function seed(): Promise<void> {
     organization.id,
     inviterUserId,
   );
+  await seedProjects(projectsRepository, organization.id, inviterUserId);
 
   console.log('\nSeed complete.');
   console.log(`Organization ID: ${organization.id}`);

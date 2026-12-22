@@ -150,4 +150,27 @@ describe('ProjectsController', () => {
       ),
     ).toEqual([OrganizationPermission.PROJECT_READ]);
   });
+
+  it('passes the lifecycle status filter through to project listing', async () => {
+    const projectsService: jest.Mocked<Pick<ProjectsService, 'findAll'>> = {
+      findAll: jest.fn().mockResolvedValue({ items: [], pagination: {} }),
+    };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ProjectsController],
+      providers: [
+        { provide: ProjectsService, useValue: projectsService },
+        {
+          provide: OrganizationMembershipService,
+          useValue: { getActiveMembership: jest.fn() },
+        },
+      ],
+    }).compile();
+    const controller = moduleRef.get(ProjectsController);
+
+    await controller.findAll({ status: ProjectStatus.ARCHIVED });
+
+    expect(projectsService.findAll).toHaveBeenCalledWith({
+      status: ProjectStatus.ARCHIVED,
+    });
+  });
 });

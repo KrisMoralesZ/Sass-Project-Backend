@@ -2,7 +2,12 @@ import {
   ORGANIZATION_ROLES,
   OrganizationRole,
 } from '../../modules/organizations/enums/organization-role.enum';
-import { SEED_ORGANIZATION, SEED_USERS, SEED_USER_PASSWORD } from './seed-data';
+import {
+  SEED_ORGANIZATION,
+  SEED_PROJECTS,
+  SEED_USERS,
+  SEED_USER_PASSWORD,
+} from './seed-data';
 
 describe('seed-data', () => {
   it('seeds one membership per base organization role', () => {
@@ -24,5 +29,11 @@ describe('seed-data', () => {
 
   it('assigns OWNER to the owner seed user', () => {
     expect(SEED_USERS[0]?.role).toBe(OrganizationRole.OWNER);
+  });
+
+  it('defines active and archived projects for visibility QA', () => {
+    expect(SEED_PROJECTS.map((project) => project.status)).toEqual(
+      expect.arrayContaining(['ACTIVE', 'ARCHIVED']),
+    );
   });
 });

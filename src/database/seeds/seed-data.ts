@@ -1,5 +1,6 @@
 import { OrganizationRole } from '../../modules/organizations/enums/organization-role.enum';
 import { OrganizationPlan } from '../../modules/organizations/enums/organization-plan.enum';
+import { ProjectStatus } from '../../modules/projects/enums/project-status.enum';
 
 /**
  * Shared password for all development seed users.
@@ -27,6 +28,13 @@ export interface SeedInvitationDefinition {
    * Development only: it is hashed before storage, exactly like the API does.
    */
   token: string;
+}
+
+export interface SeedProjectDefinition {
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  metadata: Record<string, unknown>;
 }
 
 /**
@@ -75,3 +83,21 @@ export const SEED_INVITATION: SeedInvitationDefinition = {
   role: OrganizationRole.MEMBER,
   token: 'seed-invite-token-for-local-qa-0001',
 };
+
+/**
+ * Stable projects for local QA of active/archived filtering and tenant access.
+ */
+export const SEED_PROJECTS: SeedProjectDefinition[] = [
+  {
+    name: 'Website Redesign',
+    description: 'Active project for local project-list QA.',
+    status: ProjectStatus.ACTIVE,
+    metadata: { seed: true, color: 'blue' },
+  },
+  {
+    name: 'Mobile App Sunset',
+    description: 'Archived project for explicit status-filter QA.',
+    status: ProjectStatus.ARCHIVED,
+    metadata: { seed: true, color: 'gray' },
+  },
+];

@@ -25,7 +25,9 @@ describe('ProjectsService', () => {
       findOneById: jest.fn(),
       softRemove: jest.fn(),
     };
-    service = new ProjectsService(projectsRepository as ProjectRepository);
+    service = new ProjectsService(
+      projectsRepository as unknown as ProjectRepository,
+    );
   });
 
   it('creates a project with tenant and owner IDs from trusted context', async () => {
@@ -119,7 +121,36 @@ describe('ProjectsService', () => {
       skip: 10,
       take: 10,
       order: { createdAt: SortOrder.DESC },
-      where: [{ name: ILike('%site%') }, { description: ILike('%site%') }],
+      where: [
+        { name: ILike('%site%'), status: ProjectStatus.ACTIVE },
+        { description: ILike('%site%'), status: ProjectStatus.ACTIVE },
+      ],
+    });
+  });
+
+  it('defaults project lists to active projects', async () => {
+    projectsRepository.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAll({});
+
+    expect(projectsRepository.findAndCount).toHaveBeenCalledWith({
+      skip: 0,
+      take: 20,
+      order: { createdAt: SortOrder.DESC },
+      where: { status: ProjectStatus.ACTIVE },
+    });
+  });
+
+  it('allows callers to request archived projects explicitly', async () => {
+    projectsRepository.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAll({ status: ProjectStatus.ARCHIVED });
+
+    expect(projectsRepository.findAndCount).toHaveBeenCalledWith({
+      skip: 0,
+      take: 20,
+      order: { createdAt: SortOrder.DESC },
+      where: { status: ProjectStatus.ARCHIVED },
     });
   });
 
@@ -143,6 +174,26 @@ describe('ProjectsService', () => {
     expect(projectsRepository.findOneById).toHaveBeenCalledWith('project-1');
   });
 
+  it('returns archived project details when explicitly fetched by id', async () => {
+    const project = {
+      id: 'project-1',
+      organizationId: 'org-1',
+      ownerId: 'user-1',
+      name: 'Archived project',
+      description: null,
+      status: ProjectStatus.ARCHIVED,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as Project;
+    projectsRepository.findOneById.mockResolvedValue(project);
+
+    await expect(service.findOne('project-1')).resolves.toMatchObject({
+      id: 'project-1',
+      status: ProjectStatus.ARCHIVED,
+    });
+  });
+
   it('returns not found when a project is outside the active organization', async () => {
     projectsRepository.findOneById.mockResolvedValue(null);
 
@@ -150,6 +201,24 @@ describe('ProjectsService', () => {
       'Project not found',
     );
     expect(projectsRepository.findOneById).toHaveBeenCalledWith('project-1');
+  });
+
+  it('returns not found for cross-organization update and delete attempts', async () => {
+    projectsRepository.findOneById.mockResolvedValue(null);
+
+    await expect(
+      service.update(
+        'project-1',
+        { name: 'Changed' },
+        { userId: 'user-1', role: OrganizationRole.ADMIN },
+      ),
+    ).rejects.toThrow('Project not found');
+    await expect(
+      service.remove('project-1', {
+        userId: 'user-1',
+        role: OrganizationRole.ADMIN,
+      }),
+    ).rejects.toThrow('Project not found');
   });
 
   it('allows a member to update a project they own', async () => {
@@ -233,5 +302,31 @@ describe('ProjectsService', () => {
 
     expect(projectsRepository.save).toHaveBeenCalledWith(project);
     expect(projectsRepository.softRemove).toHaveBeenCalledWith(project);
+  });
+
+  it('allows the project owner to restore an archived project', async () => {
+    const project = {
+      id: 'project-1',
+      organizationId: 'org-1',
+      ownerId: 'user-1',
+      name: 'Archived project',
+      description: null,
+      status: ProjectStatus.ARCHIVED,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as Project;
+    projectsRepository.findOneById.mockResolvedValue(project);
+    projectsRepository.save.mockImplementation((value) =>
+      Promise.resolve(value),
+    );
+
+    await expect(
+      service.update(
+        'project-1',
+        { status: ProjectStatus.ACTIVE },
+        { userId: 'user-1', role: OrganizationRole.MEMBER },
+      ),
+    ).resolves.toMatchObject({ status: ProjectStatus.ACTIVE });
   });
 });
