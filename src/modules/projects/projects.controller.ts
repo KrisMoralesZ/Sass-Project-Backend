@@ -15,6 +15,7 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -25,6 +26,7 @@ import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { OrganizationPermission } from '../organizations/permissions/organization-permission.enum';
 import { OrganizationRole } from '../organizations/enums/organization-role.enum';
+import { ProjectStatus } from './enums/project-status.enum';
 import {
   CurrentOrganizationRole,
   RequirePermissions,
@@ -63,6 +65,13 @@ export class ProjectsController {
   @Get()
   @RequirePermissions(OrganizationPermission.PROJECT_READ)
   @ApiOperation({ summary: 'List projects in the active organization' })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ProjectStatus,
+    description:
+      'Filter by lifecycle status. Defaults to ACTIVE; use ARCHIVED to include archived projects.',
+  })
   @ApiResponse({ status: 200, description: 'Paginated project list' })
   findAll(@Query() query: ListProjectsQueryDto) {
     return this.projectsService.findAll(query);

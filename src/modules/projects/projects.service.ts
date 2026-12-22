@@ -43,12 +43,13 @@ export class ProjectsService {
       sortBy: 'createdAt',
       sortOrder: SortOrder.DESC,
     });
+    const status = query.status ?? ProjectStatus.ACTIVE;
     const searchFilter = query.search
       ? [
-          { name: ILike(`%${query.search}%`) },
-          { description: ILike(`%${query.search}%`) },
+          { name: ILike(`%${query.search}%`), status },
+          { description: ILike(`%${query.search}%`), status },
         ]
-      : undefined;
+      : { status };
     const [projects, total] = await this.projectsRepository.findAndCount({
       ...findOptions,
       where: searchFilter,

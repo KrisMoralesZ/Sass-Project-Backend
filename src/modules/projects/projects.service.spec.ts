@@ -25,7 +25,9 @@ describe('ProjectsService', () => {
       findOneById: jest.fn(),
       softRemove: jest.fn(),
     };
-    service = new ProjectsService(projectsRepository as ProjectRepository);
+    service = new ProjectsService(
+      projectsRepository as unknown as ProjectRepository,
+    );
   });
 
   it('creates a project with tenant and owner IDs from trusted context', async () => {
@@ -119,7 +121,36 @@ describe('ProjectsService', () => {
       skip: 10,
       take: 10,
       order: { createdAt: SortOrder.DESC },
-      where: [{ name: ILike('%site%') }, { description: ILike('%site%') }],
+      where: [
+        { name: ILike('%site%'), status: ProjectStatus.ACTIVE },
+        { description: ILike('%site%'), status: ProjectStatus.ACTIVE },
+      ],
+    });
+  });
+
+  it('defaults project lists to active projects', async () => {
+    projectsRepository.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAll({});
+
+    expect(projectsRepository.findAndCount).toHaveBeenCalledWith({
+      skip: 0,
+      take: 20,
+      order: { createdAt: SortOrder.DESC },
+      where: { status: ProjectStatus.ACTIVE },
+    });
+  });
+
+  it('allows callers to request archived projects explicitly', async () => {
+    projectsRepository.findAndCount.mockResolvedValue([[], 0]);
+
+    await service.findAll({ status: ProjectStatus.ARCHIVED });
+
+    expect(projectsRepository.findAndCount).toHaveBeenCalledWith({
+      skip: 0,
+      take: 20,
+      order: { createdAt: SortOrder.DESC },
+      where: { status: ProjectStatus.ARCHIVED },
     });
   });
 
