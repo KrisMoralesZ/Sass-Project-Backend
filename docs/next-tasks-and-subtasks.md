@@ -316,7 +316,7 @@ Subtasks:
 - [x] **4.2.5** Enforce visibility and project-membership checks on list, detail, update, delete, and future project-association lookups while preserving tenant isolation (enforced by project RBAC and `ProjectRepository` tenant scoping; see `docs/project-access-v1.md`)
 - [x] **4.2.6** Return distinct not-found and forbidden behavior where appropriate without leaking projects from another organization (documented in `docs/project-access-v1.md` and reflected in project Swagger responses)
 - [x] **4.2.7** Add unit, controller, repository, and tenant-isolation tests for authorized access, denied access, visibility changes, archived projects, and cross-organization lookups
-- [ ] **4.2.8** Update project and tenant-isolation documentation, seed data, and frontend API contract references
+- [x] **4.2.8** Update project and tenant-isolation documentation, seed data, and frontend API contract references
 
 Acceptance criteria:
 

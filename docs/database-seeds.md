@@ -1,6 +1,8 @@
-# Database seeds (task 3.2.3, extended by 3.3.8)
+# Database seeds (tasks 3.2.3, 3.3.8, and 4.2.8)
 
 Development seeds for verifying the `OrganizationMember` join entity, base roles, and the organization invitation flow.
+They also include one active and one archived organization-wide project for
+project visibility and tenant-isolation QA.
 
 ## Prerequisites
 
@@ -59,6 +61,17 @@ Pending invitation for local QA:
 
 Register (or sign up) as `invitee@acme.local`, then open that URL to join Acme Workspace. Re-running the seed never resurrects a terminal invitation: `accepted` / `revoked` rows are left as they are, and a `pending` invite past its TTL is extended.
 
+### Projects (task 4.2.8)
+
+The seed creates or refreshes these projects in Acme Workspace. Both are
+visible to organization members with `project:read`; archived projects are
+returned only when requested explicitly with `status=ARCHIVED`.
+
+| Name | Status | Owner |
+|---|---|---|
+| `Website Redesign` | `ACTIVE` | `owner@acme.local` |
+| `Mobile App Sunset` | `ARCHIVED` | `owner@acme.local` |
+
 ## Useful follow-ups
 
 ```bash
@@ -83,6 +96,16 @@ curl -s -X POST http://localhost:3000/api/v1/invites/accept \
   -H 'Content-Type: application/json' \
   -d '{"token":"seed-invite-token-for-local-qa-0001"}'
 ```
+
+# List active projects
+curl -s http://localhost:3000/api/v1/projects \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "X-Organization-Id: <organizationId>"
+
+# List archived projects explicitly
+curl -s 'http://localhost:3000/api/v1/projects?status=ARCHIVED' \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "X-Organization-Id: <organizationId>"
 
 ## Code
 

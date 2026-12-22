@@ -90,8 +90,7 @@ These **must** include `organizationId` and extend `TenantScopedEntity`.
 |---|---|---|
 | `Organization` | Organizations | Root tenant record (owns its own `id`; members reference it) |
 | `OrganizationMember` | Users / Roles | `organizationId` required |
-| `Project` | Projects | `organizationId` required; `ownerId` references the owning user, whose membership must be validated by project services |
-| `ProjectMember` | Projects | Inherits via `projectId` + explicit `organizationId` recommended |
+| `Project` | Projects | `organizationId` required; all active organization members use the organization-level project permissions; `ownerId` references the owning user for mutation safeguards |
 | `Board` | Boards | `organizationId` required (denormalized for query performance) |
 | `BoardColumn` | Boards | Scoped via `boardId`; add `organizationId` if queried directly |
 | `Issue` | Issues | `organizationId` required |
@@ -106,6 +105,19 @@ These **must** include `organizationId` and extend `TenantScopedEntity`.
 When an entity is typically queried without joining its parent, **add `organizationId` directly** even if it could be inferred through a relation. This keeps tenant filters simple and fast.
 
 Example: `Board`, `Issue`, and `Activity` carry `organizationId` even though they belong to a `Project`.
+
+### Project access (v1)
+
+Projects are organization-wide; there is no `ProjectMember` entity or
+project-scoped access override. Project reads and writes must use the active
+organization context and the organization-level `project:*` permission. The
+project repository applies the tenant predicate to list and detail queries and
+verifies tenant ownership before saves or soft deletes.
+
+`GET /projects` returns `ACTIVE` projects by default. Callers with
+`project:read` may request `status=ARCHIVED`; archived projects remain
+organization-scoped and may be fetched by id, but soft-deleted projects and
+projects from another organization are returned as not found.
 
 ---
 
